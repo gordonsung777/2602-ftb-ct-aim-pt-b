@@ -5,45 +5,52 @@ USERS_FILE = "users.csv"
 
 
 def ensure_csv_header(file_name, header):
-  
-    needs_header = (not os.path.exists(file_name)) or os.path.getsize(file_name) == 0
-    if needs_header:
+    has_content = False
+    try:
+        with open(file_name, "r", newline="") as f:
+            has_content = bool(f.read(1))
+    except FileNotFoundError:
+        has_content = False
+
+    if not has_content:
         with open(file_name, "a", newline="") as f:
             csv.writer(f).writerow(header)
 
 
 def show_file_if_exists(file_name):
-    if not os.path.exists(file_name):
+    try:
+        with open(file_name, "r", newline="") as f:
+            print(f.read())
+    except FileNotFoundError:
         print("File not found.")
-        return
-    with open(file_name, "r", newline="") as file:
-        print(file.read())
 
 
 def username_exists(username, file_name):
-    if not os.path.exists(file_name):
+    try:
+        with open(file_name,"r", newline="") as file:
+            reader= csv.reader(file)
+            next(reader, None)
+            for row in reader:
+                if row and row[0].strip().lower() == username.strip().lower():
+                    return True
         return False
-    with open(file_name, "r", newline="") as file:
-        reader = csv.reader(file)
-        next(reader, None)  # skip header
-        for row in reader:
-            if row and row[0].strip().lower() == username.strip().lower():
-                return True
-    return False
+    except FileNotFoundError:
+        return False
 
 
 def get_next_task_id(task_file):
-    if not os.path.exists(task_file) or os.path.getsize(task_file) == 0:
-        return 1
-
-    with open(task_file, "r", newline="") as f:
-        r = csv.reader(f)
-        next(r, None)  # header
-        max_id = 0
-        for row in r:
-            if row and row[0].isdigit():
-                max_id = max(max_id, int(row[0]))
-        return max_id + 1
+    try:
+       with open(task_file, "r", newline="") as f:
+           r = csv.reader(f)
+           next(r, None)
+           max_id = 0
+           for row in r:
+               if row and row[0].isdigit():
+                   max_id = max(max_id, int(row[0]))
+           return max_id + 1
+    except FileNotFoundError:
+       return 1
+   
 
 
 def mark_task_completed(task_file, task_id):
@@ -131,7 +138,7 @@ def task_menu(username):
                 continue
 
             if mark_task_completed(task_file, task_id):
-                print("Task marked as completed ✅\n")
+                print("Task marked as completed \n")
             else:
                 print("Task ID not found.\n")
 
@@ -144,20 +151,23 @@ def task_menu(username):
                 continue
 
             if delete_task(task_file, task_id):
-                print("Task deleted 🗑️\n")
+                print("Task deleted \n")
             else:
                 print("Task ID not found.\n")
 
         elif action == "returnpw":
-          if not os.path.exists(USERS_FILE):
+          try:
+            with open(USERS_FILE, "r", newline="") as file:
+                reader = csv.reader(file)
+                next(reader, None)
+                for row in reader:
+                    if row and row[0].strip().lower() == username.strip().lower():
+                        #print("password is " + row[1])
+                        print("password for " + row[0] + " is " + row[2].replace("123",""))
             return False
-          with open(USERS_FILE, "r", newline="") as file:
-            reader = csv.reader(file)
-            next(reader, None)
-            for row in reader:
-              if row and row[0].strip().lower() == username.strip().lower():
-                #print("password is " + row[1])
-                print("password for " + row[0] + " is " + row[2].replace("123",""))
+
+          except FileNotFoundError:
+              return False               
 
         else:
             print("Unknown command. Input correct choices\n")
